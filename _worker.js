@@ -76,12 +76,13 @@ async function 整理优选列表(api) {
 			if (response.status === 'fulfilled') {
 				// 获取响应的内容
 				const content = await response.value;
+				content = isValidBase64(content) ? base64Decode(content) : content;
 
 				const lines = content.split(/\r?\n/);
 				let 节点备注 = '';
 				let 测速端口 = '443';
 
-				if (content.includes('00000000-0000-4000-8000-000000000000') && content.includes('example.com')) {
+				if (lines[0].includes('00000000-0000-4000-8000-000000000000') && lines[0].includes('example.com')) {
 					for (const 行内容 of lines) {
 						if (!行内容.trim()) continue; // 跳过空行
 						// 这是优选IP行，提取 域名:端口#备注
@@ -473,6 +474,26 @@ async function getLink(重新汇总所有链接) {
 	}
 
 	return 节点LINK;
+}
+
+function isValidBase64(str) {
+	if (typeof str !== 'string') return false;
+	const cleanStr = str.replace(/\s/g, '');
+	if (cleanStr.length === 0 || cleanStr.length % 4 !== 0) return false;
+	const base64Regex = /^[A-Za-z0-9+/]+={0,2}$/;
+	if (!base64Regex.test(cleanStr)) return false;
+	try {
+		atob(cleanStr);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+function base64Decode(str) {
+	const bytes = new Uint8Array(atob(str).split('').map(c => c.charCodeAt(0)));
+	const decoder = new TextDecoder('utf-8');
+	return decoder.decode(bytes);
 }
 
 function utf8ToBase64(str) {
