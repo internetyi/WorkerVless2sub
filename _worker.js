@@ -81,18 +81,21 @@ async function 整理优选列表(api) {
 				let 节点备注 = '';
 				let 测速端口 = '443';
 
-				if (lines[0].split(',').length > 3) {
-					if (content.includes('00000000-0000-4000-8000-000000000000') && content.includes('example.com')) {
+				if (content.includes('00000000-0000-4000-8000-000000000000') && content.includes('example.com')) {
+					for (const 行内容 of lines) {
+						if (!行内容.trim()) continue; // 跳过空行
 						// 这是优选IP行，提取 域名:端口#备注
-						const 地址匹配 = content.match(/:\/\/[^@]+@([^?]+)/);
+						const 地址匹配 = 行内容.match(/:\/\/[^@]+@([^?]+)/);
 						if (地址匹配) {
-							let 地址端口 = 地址匹配[1], 备注 = ''; // 域名:端口 或 IP:端口
+							let 地址端口 = 地址匹配[1]; // 域名:端口 或 IP:端口
 							const 备注匹配 = 行内容.match(/#(.+)$/);
-							if (备注匹配) 备注 = '#' + decodeURIComponent(备注匹配[1]);
-							
-							newapi += `${地址端口}${备注}\n`;
+							if (备注匹配) 节点备注 = '#' + decodeURIComponent(备注匹配[1]);
+							newapi += `${地址端口}${节点备注}\n`;
 						}
-					} else {
+					}
+					
+				} else {
+					if (lines[0].split(',').length > 3) {
 						const idMatch = api[index].match(/id=([^&]*)/);
 						if (idMatch) 节点备注 = idMatch[1];
 	
@@ -106,27 +109,26 @@ async function 整理优选列表(api) {
 								if (api[index].includes('proxyip=true')) proxyIPPool.push(`${columns}:${测速端口}`);
 							}
 						}
-					}
-					
-				} else {
-					// 验证当前apiUrl是否带有'proxyip=true'
-					if (api[index].includes('proxyip=true')) {
-						// 如果URL带有'proxyip=true'，则将内容添加到proxyIPPool
-						proxyIPPool = proxyIPPool.concat((await 整理(content)).map(item => {
-							const baseItem = item.split('#')[0] || item;
-							if (baseItem.includes(':')) {
-								const port = baseItem.split(':')[1];
-								if (!httpsPorts.includes(port)) {
-									return baseItem;
+					} else {
+						// 验证当前apiUrl是否带有'proxyip=true'
+						if (api[index].includes('proxyip=true')) {
+							// 如果URL带有'proxyip=true'，则将内容添加到proxyIPPool
+							proxyIPPool = proxyIPPool.concat((await 整理(content)).map(item => {
+								const baseItem = item.split('#')[0] || item;
+								if (baseItem.includes(':')) {
+									const port = baseItem.split(':')[1];
+									if (!httpsPorts.includes(port)) {
+										return baseItem;
+									}
+								} else {
+									return `${baseItem}:443`;
 								}
-							} else {
-								return `${baseItem}:443`;
-							}
-							return null; // 不符合条件时返回 null
-						}).filter(Boolean)); // 过滤掉 null 值
+								return null; // 不符合条件时返回 null
+							}).filter(Boolean)); // 过滤掉 null 值
+						}
+						// 将内容添加到newapi中
+						newapi += content + '\n';
 					}
-					// 将内容添加到newapi中
-					newapi += content + '\n';
 				}
 			}
 		}
