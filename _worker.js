@@ -75,8 +75,8 @@ async function 整理优选列表(api) {
 			// 检查响应状态是否为'fulfilled'，即请求成功完成
 			if (response.status === 'fulfilled') {
 				// 获取响应的内容
-				const content = await response.value;
-				content = isValidBase64(content) ? base64Decode(content) : content;
+				const text = await response.value;
+				const content = isValidBase64(text) ? base64Decode(text) : text;
 
 				const lines = content.split(/\r?\n/);
 				let 节点备注 = '';
