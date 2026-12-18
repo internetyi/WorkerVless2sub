@@ -82,19 +82,32 @@ async function 整理优选列表(api) {
 				let 测速端口 = '443';
 
 				if (lines[0].split(',').length > 3) {
-					const idMatch = api[index].match(/id=([^&]*)/);
-					if (idMatch) 节点备注 = idMatch[1];
-
-					const portMatch = api[index].match(/port=([^&]*)/);
-					if (portMatch) 测速端口 = portMatch[1];
-
-					for (let i = 1; i < lines.length; i++) {
-						const columns = lines[i].split(',')[0];
-						if (columns) {
-							newapi += `${columns}:${测速端口}${节点备注 ? `#${节点备注}` : ''}\n`;
-							if (api[index].includes('proxyip=true')) proxyIPPool.push(`${columns}:${测速端口}`);
+					if (content.includes('00000000-0000-4000-8000-000000000000') && content.includes('example.com')) {
+						// 这是优选IP行，提取 域名:端口#备注
+						const 地址匹配 = content.match(/:\/\/[^@]+@([^?]+)/);
+						if (地址匹配) {
+							let 地址端口 = 地址匹配[1], 备注 = ''; // 域名:端口 或 IP:端口
+							const 备注匹配 = 行内容.match(/#(.+)$/);
+							if (备注匹配) 备注 = '#' + decodeURIComponent(备注匹配[1]);
+							
+							newapi += `${地址端口}${备注}\n`;
+						}
+					} else {
+						const idMatch = api[index].match(/id=([^&]*)/);
+						if (idMatch) 节点备注 = idMatch[1];
+	
+						const portMatch = api[index].match(/port=([^&]*)/);
+						if (portMatch) 测速端口 = portMatch[1];
+	
+						for (let i = 1; i < lines.length; i++) {
+							const columns = lines[i].split(',')[0];
+							if (columns) {
+								newapi += `${columns}:${测速端口}${节点备注 ? `#${节点备注}` : ''}\n`;
+								if (api[index].includes('proxyip=true')) proxyIPPool.push(`${columns}:${测速端口}`);
+							}
 						}
 					}
+					
 				} else {
 					// 验证当前apiUrl是否带有'proxyip=true'
 					if (api[index].includes('proxyip=true')) {
